@@ -1,0 +1,15 @@
+# Rendered output — regenerate locally, don't version
+render/
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# TouchDesigner backups / crash files
+Backup/
+CrashAutoSave*.toe
+*.dmp
+
+# Big binary media stays local-only (docs, PDFs, .py, .glsl all still sync).
+# If a specific small clip should be shared, force-add it:
+#   git add -f path\to\clip.mp4
