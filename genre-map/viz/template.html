@@ -1,0 +1,891 @@
+<title>Genre Cartography — Four Models</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ============ Genre Cartography — single committed dark theme ============
+   Ground #0e1116 / panel #141922. Family palette = 8 validated dark
+   categorical hues (dataviz reference palette) + neutral for Traditions. */
+:root {
+  --ground: #0e1116;
+  --panel: #141922;
+  --panel-edge: #232b36;
+  --panel-edge-hi: #3a4656;
+  --ink: #e2e7ee;
+  --ink-2: #94a0ae;
+  --ink-3: #5b6674;
+  --grid: #1d242f;
+  --sel: #f3f6fa;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--ground); color: var(--ink);
+  font-family: var(--sans); font-size: 14px;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid #6ea8e8; outline-offset: 2px; }
+
+/* ---------------- header ---------------- */
+header {
+  flex: 0 0 46px; display: flex; align-items: center; gap: 14px;
+  padding: 0 14px; border-bottom: 1px solid var(--panel-edge);
+}
+.brand { font-family: var(--mono); font-size: 12px; letter-spacing: .18em; white-space: nowrap; }
+.brand b { color: var(--ink); font-weight: 700; }
+.brand span { color: var(--ink-3); }
+#search-wrap { position: relative; margin-left: auto; }
+#search {
+  width: 230px; background: var(--panel); border: 1px solid var(--panel-edge);
+  border-radius: 6px; color: var(--ink); padding: 6px 10px;
+  font-family: var(--mono); font-size: 12px;
+}
+#search::placeholder { color: var(--ink-3); }
+#search-hits {
+  position: absolute; top: 34px; right: 0; z-index: 40; min-width: 230px;
+  background: var(--panel); border: 1px solid var(--panel-edge-hi);
+  border-radius: 6px; max-height: 300px; overflow: auto; display: none;
+}
+#search-hits button {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 6px 10px; text-align: left; font-size: 13px;
+}
+#search-hits button:hover, #search-hits button.hot { background: #1c2431; }
+.btn {
+  font-family: var(--mono); font-size: 11px; letter-spacing: .1em;
+  border: 1px solid var(--panel-edge-hi); border-radius: 6px;
+  padding: 6px 12px; color: var(--ink-2); white-space: nowrap;
+}
+.btn:hover { color: var(--ink); border-color: #55627a; background: #1a2230; }
+
+/* ---------------- shell ---------------- */
+#shell { flex: 1; display: flex; min-height: 0; }
+#rail {
+  flex: 0 0 208px; overflow-y: auto; border-right: 1px solid var(--panel-edge);
+  padding: 8px 0 20px;
+}
+.fam-head {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .14em;
+  text-transform: uppercase; padding: 10px 14px 4px; display: flex; gap: 7px; align-items: center;
+}
+.fam-head .swatch { width: 8px; height: 8px; border-radius: 2px; flex: 0 0 8px; }
+.g-item {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 3px 14px 3px 22px; font-size: 13px; color: var(--ink-2); text-align: left;
+}
+.g-item:hover { color: var(--ink); background: #151c27; }
+.g-item.on { color: var(--ink); background: #1b2432; box-shadow: inset 2px 0 0 var(--fc, #fff); }
+.g-item .dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; }
+.g-item .voted { margin-left: auto; font-family: var(--mono); font-size: 9px; color: var(--ink-3); }
+
+#grid {
+  flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+  gap: 8px; padding: 8px; min-width: 0; min-height: 0;
+}
+#grid.zoomed { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+#grid.zoomed .panel:not(.max) { display: none; }
+
+/* ---------------- panels ---------------- */
+.panel {
+  background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 7px;
+  display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden;
+}
+.p-head {
+  flex: 0 0 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px;
+  border-bottom: 1px solid var(--panel-edge);
+}
+.p-num { font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: .1em; }
+.p-name { font-family: var(--mono); font-size: 11px; letter-spacing: .16em; }
+.p-src { font-size: 11px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.stars { display: flex; gap: 3px; }
+.stars button { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--ink-3); }
+.stars button.on { background: var(--ink-2); border-color: var(--ink-2); }
+.stars button:hover { border-color: var(--ink); }
+.p-btn { font-family: var(--mono); font-size: 11px; color: var(--ink-3); padding: 2px 4px; }
+.p-btn:hover { color: var(--ink); }
+.p-body { flex: 1; position: relative; min-height: 0; }
+.p-body canvas, .p-body svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.p-note {
+  position: absolute; right: 8px; top: 8px; z-index: 5; width: 240px; display: none;
+  background: #10151d; border: 1px solid var(--panel-edge-hi); border-radius: 6px; padding: 8px;
+}
+.p-note textarea {
+  width: 100%; height: 70px; resize: vertical; background: var(--panel);
+  color: var(--ink); border: 1px solid var(--panel-edge); border-radius: 4px;
+  font: 12px var(--sans); padding: 6px;
+}
+.p-note label { font-family: var(--mono); font-size: 9px; letter-spacing: .12em; color: var(--ink-3); }
+.p-cap {
+  position: absolute; left: 8px; bottom: 6px; z-index: 4; pointer-events: none;
+  font-family: var(--mono); font-size: 9px; letter-spacing: .08em; color: var(--ink-3);
+}
+
+/* ---------------- verdict bar ---------------- */
+#verdict {
+  flex: 0 0 46px; border-top: 1px solid var(--panel-edge);
+  display: flex; align-items: center; gap: 10px; padding: 0 14px; min-width: 0;
+}
+#v-q { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#v-q b { color: var(--ink); }
+.v-btn {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .08em;
+  border: 1px solid var(--panel-edge-hi); border-radius: 5px; padding: 5px 9px; color: var(--ink-2);
+  white-space: nowrap;
+}
+.v-btn:hover { color: var(--ink); background: #1a2230; }
+.v-btn.on { color: #0e1116; background: var(--ink); border-color: var(--ink); font-weight: 700; }
+#v-progress { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: .1em; white-space: nowrap; }
+
+/* ---------------- tooltip / modal ---------------- */
+#tip {
+  position: fixed; z-index: 60; pointer-events: none; display: none; max-width: 300px;
+  background: #0b0f14ee; border: 1px solid var(--panel-edge-hi); border-radius: 6px;
+  padding: 7px 10px; font-size: 12px; line-height: 1.45;
+}
+#tip .t-name { font-weight: 700; }
+#tip .t-sub { color: var(--ink-2); font-size: 11px; }
+#tip .t-note { color: var(--ink-2); margin-top: 3px; }
+#modal-back {
+  position: fixed; inset: 0; z-index: 70; background: #05070acc; display: none;
+  align-items: center; justify-content: center;
+}
+#modal {
+  width: min(640px, 92vw); max-height: 84vh; overflow: auto;
+  background: var(--panel); border: 1px solid var(--panel-edge-hi); border-radius: 8px; padding: 18px;
+}
+#modal h2 { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; margin: 0 0 10px; }
+#modal textarea {
+  width: 100%; height: 300px; background: #10151d; color: var(--ink);
+  border: 1px solid var(--panel-edge); border-radius: 6px;
+  font: 12px var(--mono); padding: 10px; resize: vertical;
+}
+#modal .row { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+
+@media (max-width: 940px) {
+  #rail { display: none; }
+  #grid { grid-template-columns: 1fr; grid-template-rows: repeat(4, 320px); overflow-y: auto; }
+  #shell { overflow: auto; }
+  body { overflow: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .g-item, .v-btn, .btn, .stars button { transition: background .12s, color .12s, border-color .12s; }
+}
+</style>
+
+<header>
+  <div class="brand"><b>GENRE CARTOGRAPHY</b> <span>/ four models, one genre space — pick a genre, compare its portraits, vote</span></div>
+  <div id="search-wrap">
+    <input id="search" placeholder="find a genre…" autocomplete="off" spellcheck="false">
+    <div id="search-hits"></div>
+  </div>
+  <button class="btn" id="export-btn">EXPORT VERDICT</button>
+</header>
+
+<div id="shell">
+  <nav id="rail" aria-label="test genres"></nav>
+  <main id="grid">
+    <section class="panel" id="panel-graph">
+      <div class="p-head">
+        <span class="p-num">I</span><span class="p-name">CONSTELLATION</span>
+        <span class="p-src">force graph · Music-Graph (regorxxx)</span>
+        <span class="p-tools"></span>
+      </div>
+      <div class="p-body"><canvas></canvas><div class="p-cap">drag pan · wheel zoom · 767 styles, 1924 links</div></div>
+    </section>
+    <section class="panel" id="panel-terrain">
+      <div class="p-head">
+        <span class="p-num">II</span><span class="p-name">TERRAIN</span>
+        <span class="p-src">spatial map · Every Noise at Once (2023 snapshot)</span>
+        <span class="p-tools"></span>
+      </div>
+      <div class="p-body"><canvas></canvas><div class="p-cap">↑ mechanical &amp; electric · ↓ organic · ← denser/atmospheric · → spikier/bouncier (axes normalized)</div></div>
+    </section>
+    <section class="panel" id="panel-tree">
+      <div class="p-head">
+        <span class="p-num">III</span><span class="p-name">TAXONOMY</span>
+        <span class="p-src">radial hierarchy · Music-Graph superclusters</span>
+        <span class="p-tools"></span>
+      </div>
+      <div class="p-body"><svg></svg><div class="p-cap">music → supercluster → cluster → supergenre → test genre</div></div>
+    </section>
+    <section class="panel" id="panel-evo">
+      <div class="p-head">
+        <span class="p-num">IV</span><span class="p-name">PHYLOGENY</span>
+        <span class="p-src">descent over time · curated history</span>
+        <span class="p-tools"></span>
+      </div>
+      <div class="p-body"><svg></svg><div class="p-cap">x = year of emergence · curves = parent → child descent · hover a node for its story</div></div>
+    </section>
+  </main>
+</div>
+
+<footer id="verdict">
+  <span id="v-q">Select a genre, then vote: which model reads it most true?</span>
+  <span id="v-btns" style="display:flex;gap:6px"></span>
+  <span id="v-progress"></span>
+</footer>
+
+<div id="tip"></div>
+<div id="modal-back"><div id="modal">
+  <h2>VERDICT — copy &amp; paste back to Claude</h2>
+  <textarea id="modal-text" readonly></textarea>
+  <div class="row">
+    <button class="btn" id="copy-btn">COPY TO CLIPBOARD</button>
+    <button class="btn" id="close-btn">CLOSE</button>
+  </div>
+</div></div>
+
+<script id="data-dataset" type="application/json">/*__DATASET__*/</script>
+<script id="data-layout" type="application/json">/*__LAYOUT__*/</script>
+<script>
+'use strict';
+const DATA = JSON.parse(document.getElementById('data-dataset').textContent);
+const GRAPH = JSON.parse(document.getElementById('data-layout').textContent);
+
+/* ---------- palette: family -> validated dark categorical slot ---------- */
+const FAM_COLOR = {
+  housetechno: '#3987e5', roots: '#d95926', jamaican: '#199e70',
+  hiphop: '#c98500', synth: '#d55181', ambient: '#008300',
+  bass: '#9085e9', rock: '#e66767', tradition: '#8b95a1',
+};
+const FAM_ORDER = ['roots','jamaican','hiphop','rock','synth','housetechno','bass','ambient','tradition'];
+const MODELS = [
+  { id: 'graph',   label: 'I · CONSTELLATION' },
+  { id: 'terrain', label: 'II · TERRAIN' },
+  { id: 'tree',    label: 'III · TAXONOMY' },
+  { id: 'evo',     label: 'IV · PHYLOGENY' },
+];
+const GENRES = DATA.genres;
+const byId = Object.fromEntries(GENRES.map(g => [g.id, g]));
+
+/* ---------- state ---------- */
+let selected = null;                     // genre id
+const store = loadStore();
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem('genreMapVerdicts.v1')) || {}; }
+  catch { return {}; }
+}
+const S = Object.assign({ votes: {}, ratings: {}, notes: {} }, store);
+function save() { localStorage.setItem('genreMapVerdicts.v1', JSON.stringify(S)); }
+
+/* ---------- tooltip ---------- */
+const tip = document.getElementById('tip');
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.style.display = 'block';
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.min(x + 14, innerWidth - r.width - 8) + 'px';
+  tip.style.top = Math.min(y + 14, innerHeight - r.height - 8) + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+
+/* ---------- pan/zoom canvas helper ---------- */
+function makeView(canvas, draw, opts = {}) {
+  const v = { k: 1, tx: 0, ty: 0, hover: null };
+  const dpr = () => window.devicePixelRatio || 1;
+  function size() {
+    const r = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, r.width * dpr());
+    canvas.height = Math.max(1, r.height * dpr());
+    return r;
+  }
+  v.render = () => {
+    const r = size();
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr(), 0, 0, dpr(), 0, 0);
+    ctx.clearRect(0, 0, r.width, r.height);
+    ctx.save(); ctx.translate(v.tx, v.ty); ctx.scale(v.k, v.k);
+    draw(ctx, r.width, r.height, v);
+    ctx.restore();
+  };
+  v.toWorld = (px, py) => [(px - v.tx) / v.k, (py - v.ty) / v.k];
+  v.fit = (minx, miny, maxx, maxy, pad = 30) => {
+    const r = canvas.getBoundingClientRect();
+    const k = Math.min((r.width - pad * 2) / (maxx - minx), (r.height - pad * 2) / (maxy - miny));
+    v.k = k;
+    v.tx = r.width / 2 - k * (minx + maxx) / 2;
+    v.ty = r.height / 2 - k * (miny + maxy) / 2;
+  };
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => {
+    drag = { x: e.clientX, y: e.clientY, tx: v.tx, ty: v.ty, moved: false };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+      v.tx = drag.tx + dx; v.ty = drag.ty + dy; v.render();
+    } else if (opts.onHover) {
+      const r = canvas.getBoundingClientRect();
+      opts.onHover(...v.toWorld(e.clientX - r.left, e.clientY - r.top), e);
+    }
+  });
+  canvas.addEventListener('pointerup', e => {
+    const wasClick = drag && !drag.moved;
+    drag = null;
+    if (wasClick && opts.onClick) {
+      const r = canvas.getBoundingClientRect();
+      opts.onClick(...v.toWorld(e.clientX - r.left, e.clientY - r.top), e);
+    }
+  });
+  canvas.addEventListener('pointerleave', () => { hideTip(); if (opts.onLeave) opts.onLeave(); });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = canvas.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = Math.exp(-e.deltaY * 0.0015);
+    const k2 = Math.min(20, Math.max(0.05, v.k * f));
+    v.tx = mx - (mx - v.tx) * (k2 / v.k);
+    v.ty = my - (my - v.ty) * (k2 / v.k);
+    v.k = k2; v.render();
+  }, { passive: false });
+  new ResizeObserver(() => v.render()).observe(canvas);
+  return v;
+}
+
+/* ================================================================
+   I. CONSTELLATION — full Music-Graph, baked layout
+================================================================ */
+const gNodes = GRAPH.nodes, gEdges = GRAPH.edges;
+const gIndexByName = new Map(gNodes.map((n, i) => [n.name, i]));
+const genreByMg = new Map(GENRES.map(g => [g.mg, g]));
+const adj = gNodes.map(() => []);
+for (const [a, b] of gEdges) { adj[a].push(b); adj[b].push(a); }
+const CONTEXT_COL = '#3b4756', CONTEXT_EDGE = 'rgba(90,110,135,0.16)';
+
+const graphCanvas = document.querySelector('#panel-graph canvas');
+let graphHover = -1;
+const graphView = makeView(graphCanvas, (ctx, w, h, v) => {
+  const selMg = selected ? gIndexByName.get(byId[selected].mg) : -1;
+  const near = new Set(selMg >= 0 ? [selMg, ...adj[selMg]] : []);
+  ctx.lineWidth = 1 / v.k;
+  // edges
+  for (const [a, b, type] of gEdges) {
+    const hot = selMg >= 0 && (a === selMg || b === selMg);
+    ctx.strokeStyle = hot ? '#c9d4e2' : CONTEXT_EDGE;
+    ctx.globalAlpha = hot ? 0.9 : (selMg >= 0 ? 0.35 : 1);
+    ctx.lineWidth = (hot ? 1.6 : 1) / v.k;
+    ctx.beginPath();
+    ctx.moveTo(gNodes[a].x, gNodes[a].y); ctx.lineTo(gNodes[b].x, gNodes[b].y);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // nodes
+  for (let i = 0; i < gNodes.length; i++) {
+    const n = gNodes[i];
+    const tg = genreByMg.get(n.name);
+    const r = (tg ? 6 : n.kind === 'hub' ? 4.5 : Math.min(3.4, 1.6 + n.deg * 0.12)) / Math.sqrt(v.k);
+    const faded = selMg >= 0 && !near.has(i) && !tg;
+    ctx.globalAlpha = (faded ? 0.25 : 1) * (tg ? 1 : 0.7);
+    ctx.fillStyle = tg ? FAM_COLOR[tg.family] : (n.color || CONTEXT_COL);
+    ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7); ctx.fill();
+    if (tg && (selMg === i)) {
+      ctx.strokeStyle = '#f3f6fa'; ctx.lineWidth = 2 / v.k;
+      ctx.beginPath(); ctx.arc(n.x, n.y, r + 3 / v.k, 0, 7); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  // labels: test genres always; hubs at mid zoom; neighbors of selection; context at high zoom
+  ctx.textAlign = 'center';
+  for (let i = 0; i < gNodes.length; i++) {
+    const n = gNodes[i];
+    const tg = genreByMg.get(n.name);
+    const isNear = near.has(i);
+    const show = tg || (n.kind === 'hub' && v.k > 0.7) || (isNear && v.k > 0.4) || v.k > 1.6 || i === graphHover;
+    if (!show) continue;
+    const px = (tg ? 10.5 : 10) / v.k;
+    ctx.font = (tg ? '600 ' : '') + px + 'px ' + getComputedStyle(document.body).getPropertyValue('--sans');
+    const faded = selMg >= 0 && !isNear && !tg && i !== graphHover;
+    ctx.globalAlpha = faded ? 0.3 : 1;
+    ctx.strokeStyle = '#0e1116'; ctx.lineWidth = 3 / v.k; ctx.lineJoin = 'round';
+    ctx.strokeText(n.label, n.x, n.y - 9 / v.k);
+    ctx.fillStyle = tg ? '#eef2f7' : '#8ea0b5';
+    ctx.fillText(n.label, n.x, n.y - 9 / v.k);
+  }
+  ctx.globalAlpha = 1;
+}, {
+  onHover(wx, wy, e) {
+    const i = nearestGraphNode(wx, wy, 14 / graphView.k);
+    if (i !== graphHover) { graphHover = i; graphView.render(); }
+    if (i >= 0) {
+      const n = gNodes[i];
+      const tg = genreByMg.get(n.name);
+      showTip(`<div class="t-name">${esc(n.label)}</div><div class="t-sub">${n.kind === 'hub' ? 'supergenre hub' : 'style'}${n.sg ? ' · ' + esc(n.sg.replace(/_supergenre$/, '')) : ''} · ${n.deg} links${tg ? ' · test genre' : ''}</div>`, e.clientX, e.clientY);
+    } else hideTip();
+  },
+  onClick(wx, wy) {
+    const i = nearestGraphNode(wx, wy, 14 / graphView.k);
+    if (i >= 0) {
+      const tg = genreByMg.get(gNodes[i].name);
+      if (tg) selectGenre(tg.id);
+    }
+  },
+  onLeave() { graphHover = -1; graphView.render(); },
+});
+function nearestGraphNode(wx, wy, maxD) {
+  let best = -1, bd = maxD * maxD;
+  for (let i = 0; i < gNodes.length; i++) {
+    const dx = gNodes[i].x - wx, dy = gNodes[i].y - wy, d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+
+/* ================================================================
+   II. TERRAIN — Every Noise at Once positions (normalized axes)
+================================================================ */
+const T_W = 1000, T_H = 1400;
+let tx0 = 1e9, tx1 = -1e9, ty0 = 1e9, ty1 = -1e9;
+for (const [, x, y] of DATA.enao_bg) {
+  tx0 = Math.min(tx0, x); tx1 = Math.max(tx1, x);
+  ty0 = Math.min(ty0, y); ty1 = Math.max(ty1, y);
+}
+const tPts = DATA.enao_bg.map(([name, x, y, color, size]) => ({
+  name, color, size,
+  x: (x - tx0) / (tx1 - tx0) * T_W,
+  y: (y - ty0) / (ty1 - ty0) * T_H,
+}));
+const tByName = new Map(tPts.map(p => [p.name, p]));
+const terrainCanvas = document.querySelector('#panel-terrain canvas');
+let terrainHover = null;
+const terrainView = makeView(terrainCanvas, (ctx, w, h, v) => {
+  const selP = selected && byId[selected].enao ? tByName.get(byId[selected].enao.name) : null;
+  // background: every ENAO genre in its own site color
+  for (const p of tPts) {
+    ctx.globalAlpha = selP ? 0.3 : 0.55;
+    ctx.fillStyle = p.color;
+    const r = Math.max(0.9, (p.size - 80) / 90) / Math.sqrt(v.k);
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // background labels at high zoom — every dot names itself on demand
+  if (v.k > 2.2) {
+    ctx.textAlign = 'center';
+    const px = 10 / v.k; let drawn = 0;
+    ctx.font = px + 'px ' + getComputedStyle(document.body).getPropertyValue('--sans');
+    const [wx0, wy0] = v.toWorld(0, 0), [wx1, wy1] = v.toWorld(w, h);
+    for (const p of tPts) {
+      if (p.x < wx0 || p.x > wx1 || p.y < wy0 || p.y > wy1) continue;
+      if (++drawn > 400) break;
+      ctx.fillStyle = p.color; ctx.globalAlpha = 0.9;
+      ctx.fillText(p.name, p.x, p.y - 4 / v.k);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // test genres: family-colored, ringed, always labeled
+  ctx.textAlign = 'center';
+  for (const g of GENRES) {
+    if (!g.enao) continue;
+    const p = tByName.get(g.enao.name); if (!p) continue;
+    const r = 5 / Math.sqrt(v.k);
+    ctx.fillStyle = FAM_COLOR[g.family];
+    ctx.strokeStyle = '#0e1116'; ctx.lineWidth = 2 / v.k;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill(); ctx.stroke();
+    if (selected === g.id) {
+      ctx.strokeStyle = '#f3f6fa'; ctx.lineWidth = 2 / v.k;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r + 3.5 / v.k, 0, 7); ctx.stroke();
+    }
+    const px = 10.5 / v.k;
+    ctx.font = '600 ' + px + 'px ' + getComputedStyle(document.body).getPropertyValue('--sans');
+    ctx.strokeStyle = '#0e1116'; ctx.lineWidth = 3 / v.k; ctx.lineJoin = 'round';
+    ctx.strokeText(g.label, p.x, p.y - 8 / v.k);
+    ctx.fillStyle = selected === g.id ? '#f3f6fa' : '#dbe3ec';
+    ctx.fillText(g.label, p.x, p.y - 8 / v.k);
+  }
+}, {
+  onHover(wx, wy, e) {
+    let best = null, bd = (10 / terrainView.k) ** 2;
+    for (const p of tPts) {
+      const dx = p.x - wx, dy = p.y - wy, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = p; }
+    }
+    if (best !== terrainHover) terrainHover = best;
+    if (best) showTip(`<div class="t-name">${esc(best.name)}</div><div class="t-sub">Every Noise position · color = the site's own acoustic color</div>`, e.clientX, e.clientY);
+    else hideTip();
+  },
+  onClick(wx, wy) {
+    let best = null, bd = (12 / terrainView.k) ** 2;
+    for (const g of GENRES) {
+      if (!g.enao) continue;
+      const p = tByName.get(g.enao.name); if (!p) continue;
+      const dx = p.x - wx, dy = p.y - wy, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = g; }
+    }
+    if (best) selectGenre(best.id);
+  },
+});
+
+/* ================================================================
+   III. TAXONOMY — radial tree from Music-Graph hierarchy
+================================================================ */
+function buildTree() {
+  const mg = DATA.musicgraph;
+  const clusterOf = {};   // supergenre -> cluster
+  const sclusterOf = {};  // cluster -> supercluster
+  for (const [cl, sgs] of mg.style_supergenre_cluster) for (const s of sgs || []) clusterOf[s] = cl;
+  for (const [sc, cls] of mg.style_supergenre_supercluster) for (const c of cls || []) sclusterOf[c] = sc;
+  const sgMembers = Object.fromEntries(mg.style_supergenre.map(([sg, st]) => [sg, st || []]));
+  // test genres grouped by supergenre
+  const leavesBySg = {};
+  for (const g of GENRES) {
+    let sg = g.mg.endsWith('_supergenre') ? g.mg : null;
+    if (!sg) for (const [sgName, styles] of mg.style_supergenre) if (styles && styles.includes(g.mg)) { sg = sgName; break; }
+    sg = sg || 'other';
+    (leavesBySg[sg] = leavesBySg[sg] || []).push(g);
+  }
+  const root = { name: 'MUSIC', depth: 0, children: [], kind: 'root' };
+  const nodesByName = {};
+  function ensure(name, depth, kind, parent) {
+    if (!nodesByName[name]) {
+      nodesByName[name] = { name, depth, kind, children: [], parent };
+      parent.children.push(nodesByName[name]);
+    }
+    return nodesByName[name];
+  }
+  for (const sg of Object.keys(leavesBySg)) {
+    if (sg === 'other') continue;
+    const cl = clusterOf[sg];
+    const sc = cl ? sclusterOf[cl] || sclusterOf[sg] : sclusterOf[sg];
+    let parent = root;
+    if (sc) parent = ensure(sc, 1, 'supercluster', root);
+    if (cl) parent = ensure(cl, 2, 'cluster', parent);
+    const sgNode = ensure(sg, 3, 'supergenre', parent);
+    sgNode.count = (sgMembers[sg] || []).length;
+    for (const g of leavesBySg[sg].sort((a, b) => a.label.localeCompare(b.label)))
+      sgNode.children.push({ name: g.id, depth: 4, kind: 'leaf', genre: g, children: [], parent: sgNode });
+  }
+  return root;
+}
+const treeRoot = buildTree();
+function layoutTree() {
+  // radial tidy-ish: leaves get equal angular slots
+  let leafCount = 0;
+  (function count(n) { if (!n.children.length) { n.leaves = 1; leafCount++; } else { n.leaves = 0; for (const c of n.children) { count(c); n.leaves += c.leaves; } } })(treeRoot);
+  let a = 0;
+  const FULL = Math.PI * 2 - 0.35;
+  (function place(n) {
+    if (!n.children.length) { n.angle = 0.2 + (a + 0.5) * (FULL / leafCount); a++; }
+    else { for (const c of n.children) place(c); n.angle = (n.children[0].angle + n.children[n.children.length - 1].angle) / 2; }
+  })(treeRoot);
+  return treeRoot;
+}
+layoutTree();
+const treeSvg = document.querySelector('#panel-tree svg');
+function renderTree() {
+  const r = treeSvg.getBoundingClientRect();
+  if (r.width < 80 || r.height < 80) return;
+  const cx = r.width / 2, cy = r.height / 2;
+  const R = Math.min(cx, cy);
+  const RAD = { 0: 0, 1: R * 0.22, 2: R * 0.4, 3: R * 0.58, 4: R * 0.8 };
+  const pos = n => {
+    const rad = RAD[n.depth];
+    return [cx + Math.cos(n.angle) * rad, cy + Math.sin(n.angle) * rad];
+  };
+  const selChain = new Set();
+  if (selected) {
+    (function find(n) {
+      if (n.genre && n.genre.id === selected) { for (let p = n; p; p = p.parent) selChain.add(p); return true; }
+      return n.children.some(find);
+    })(treeRoot);
+  }
+  let links = '', nodes = '', labels = '';
+  (function walk(n) {
+    const [x, y] = pos(n);
+    for (const c of n.children) {
+      const [x2, y2] = pos(c);
+      const hot = selChain.has(n) && selChain.has(c);
+      const mx = cx + Math.cos(c.angle) * RAD[n.depth];
+      const my = cy + Math.sin(c.angle) * RAD[n.depth];
+      links += `<path d="M${x.toFixed(1)},${y.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${hot ? '#c9d4e2' : '#2a3441'}" stroke-width="${hot ? 1.8 : 1}" opacity="${selected && !hot ? 0.5 : 1}"/>`;
+      walk(c);
+    }
+    const isLeaf = n.kind === 'leaf';
+    const fill = isLeaf ? FAM_COLOR[n.genre.family] : n.kind === 'root' ? '#e2e7ee' : '#5b6674';
+    nodes += `<circle data-tree="${esc(n.genre ? n.genre.id : n.name)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isLeaf ? 4.5 : n.kind === 'root' ? 5 : 3}" fill="${fill}" ${isLeaf && selected === n.genre.id ? 'stroke="#f3f6fa" stroke-width="2"' : ''} style="cursor:${isLeaf ? 'pointer' : 'default'}"/>`;
+    if (n.kind !== 'root') {
+      const deg = n.angle * 180 / Math.PI;
+      const flip = deg > 90 && deg < 270;
+      const name = isLeaf ? n.genre.label
+        : n.name.replace(/_supergenre$|_cluster$|_supercluster$/, '') + (n.kind === 'supergenre' && n.count ? ` (${n.count})` : '');
+      const size = isLeaf ? 11 : n.depth <= 2 ? 10 : 9.5;
+      const col = isLeaf ? (selected === n.genre.id ? '#f3f6fa' : '#dbe3ec') : n.depth <= 2 ? '#94a0ae' : '#7c8898';
+      const dim = selected && !selChain.has(n) && !isLeaf ? 0.55 : (selected && isLeaf && selected !== n.genre.id ? 0.65 : 1);
+      labels += `<text data-tree="${esc(n.genre ? n.genre.id : n.name)}" x="${(x + Math.cos(n.angle) * 8).toFixed(1)}" y="${(y + Math.sin(n.angle) * 8).toFixed(1)}"
+        transform="rotate(${(flip ? deg + 180 : deg).toFixed(1)} ${(x + Math.cos(n.angle) * 8).toFixed(1)} ${(y + Math.sin(n.angle) * 8).toFixed(1)})"
+        text-anchor="${flip ? 'end' : 'start'}" dominant-baseline="middle"
+        font-size="${size}" font-weight="${isLeaf ? 600 : 400}" fill="${col}" opacity="${dim}"
+        style="cursor:${isLeaf ? 'pointer' : 'default'}">${esc(name)}</text>`;
+    } else {
+      labels += `<text x="${cx}" y="${cy - 12}" text-anchor="middle" font-size="10" letter-spacing="2" fill="#94a0ae" font-family="var(--mono)">MUSIC</text>`;
+    }
+  })(treeRoot);
+  treeSvg.innerHTML = `<g>${links}</g><g>${nodes}</g><g font-family="system-ui, sans-serif">${labels}</g>`;
+}
+document.querySelector('#panel-tree svg').addEventListener('click', e => {
+  const id = e.target.getAttribute && e.target.getAttribute('data-tree');
+  if (id && byId[id]) selectGenre(id);
+});
+new ResizeObserver(renderTree).observe(treeSvg);
+
+/* ================================================================
+   IV. PHYLOGENY — curated descent over time
+================================================================ */
+const evoSvg = document.querySelector('#panel-evo svg');
+const LANES = ['rock', 'tradition', 'roots', 'jamaican', 'hiphop', 'bass', 'housetechno', 'synth', 'ambient'];
+const FAM_SHORT = {
+  roots: 'ROOTS', jamaican: 'JAMAICA', hiphop: 'HIP HOP', rock: 'ROCK',
+  synth: 'SYNTH', housetechno: 'HOUSE/TECH', bass: 'UK BASS',
+  ambient: 'AMBIENT', tradition: 'TRADITION',
+};
+function renderEvo() {
+  const r = evoSvg.getBoundingClientRect();
+  if (r.width < 80 || r.height < 80) return;
+  const W = r.width, H = r.height;
+  const M = { l: 8, r: 86, t: 20, b: 34 };
+  const y0 = M.t, y1 = H - M.b;
+  const yearMin = 1895, yearMax = 2015;
+  const X = yr => M.l + 40 + (yr - yearMin) / (yearMax - yearMin) * (W - M.l - M.r - 40);
+  // lane heights ∝ member count
+  const counts = Object.fromEntries(LANES.map(f => [f, GENRES.filter(g => g.family === f).length]));
+  const total = LANES.reduce((s, f) => s + counts[f], 0);
+  const laneY = {}; let acc = y0;
+  for (const f of LANES) {
+    const h = (counts[f] / total) * (y1 - y0);
+    laneY[f] = { top: acc, h }; acc += h;
+  }
+  // node positions: within lane sort by year, spread across sub-rows
+  const posOf = {};
+  for (const f of LANES) {
+    const gs = GENRES.filter(g => g.family === f).sort((a, b) => a.year - b.year);
+    const { top, h } = laneY[f];
+    gs.forEach((g, i) => {
+      const rows = Math.max(2, Math.min(4, gs.length));
+      const row = i % rows;
+      posOf[g.id] = { x: X(g.year), y: top + h * ((row + 0.5) / rows), up: row % 2 === 0 };
+    });
+  }
+  // ancestor/descendant chains for selection
+  const hotEdge = new Set(), hotNode = new Set();
+  if (selected) {
+    hotNode.add(selected);
+    (function up(id) { for (const p of byId[id].parents) { hotEdge.add(p + '>' + id); if (!hotNode.has(p)) { hotNode.add(p); up(p); } } })(selected);
+    for (const g of GENRES) if (g.parents.includes(selected)) { hotEdge.add(selected + '>' + g.id); hotNode.add(g.id); }
+  }
+  let bands = '', grid = '', edges = '', nodes = '', labels = '';
+  // decade grid
+  for (let yr = 1900; yr <= 2010; yr += 10) {
+    const x = X(yr);
+    grid += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" stroke="#1d242f" stroke-width="1"/>`;
+    if (yr % 20 === 0) grid += `<text x="${x}" y="${y1 + 13}" text-anchor="middle" font-size="9" fill="#5b6674" font-family="ui-monospace,monospace">${yr}</text>`;
+  }
+  // family bands (right labels)
+  LANES.forEach((f, i) => {
+    const { top, h } = laneY[f];
+    if (i % 2) bands += `<rect x="${M.l}" y="${top}" width="${Math.max(1, W - M.l - M.r + 50)}" height="${Math.max(1, h)}" fill="#121722"/>`;
+    bands += `<text x="${W - 8}" y="${top + h / 2}" text-anchor="end" font-size="9" fill="${FAM_COLOR[f]}" dominant-baseline="middle" font-family="ui-monospace,monospace" letter-spacing="1">${esc(FAM_SHORT[f])}</text>`;
+  });
+  // edges parent -> child
+  for (const g of GENRES) for (const p of g.parents) {
+    const a = posOf[p], b = posOf[g.id]; if (!a || !b) continue;
+    const key = p + '>' + g.id;
+    const hot = hotEdge.has(key);
+    const dim = selected && !hot;
+    const dx = Math.max(30, (b.x - a.x) * 0.5);
+    edges += `<path d="M${a.x.toFixed(1)},${a.y.toFixed(1)} C${(a.x + dx).toFixed(1)},${a.y.toFixed(1)} ${(b.x - dx).toFixed(1)},${b.y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}"
+      fill="none" stroke="${FAM_COLOR[byId[p].family]}" stroke-width="${hot ? 2.2 : 1.3}" opacity="${hot ? 0.95 : dim ? 0.12 : 0.45}"/>`;
+  }
+  for (const g of GENRES) {
+    const p = posOf[g.id];
+    const hot = hotNode.has(g.id) || !selected;
+    nodes += `<circle data-evo="${g.id}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${selected === g.id ? 6 : 4.5}" fill="${FAM_COLOR[g.family]}"
+      ${selected === g.id ? 'stroke="#f3f6fa" stroke-width="2"' : 'stroke="#0e1116" stroke-width="1.5"'} opacity="${hot ? 1 : 0.35}" style="cursor:pointer"/>`;
+    labels += `<text data-evo="${g.id}" x="${(p.x + 7).toFixed(1)}" y="${(p.y + (p.up ? -7 : 15)).toFixed(1)}" font-size="10.5" font-weight="600"
+      fill="${selected === g.id ? '#f3f6fa' : '#cdd6e0'}" opacity="${hot ? 1 : 0.4}"
+      stroke="#0e1116" stroke-width="3" paint-order="stroke" style="cursor:pointer">${esc(g.label)}</text>`;
+  }
+  evoSvg.innerHTML = `<g>${bands}</g><g>${grid}</g><g>${edges}</g><g>${nodes}</g><g font-family="system-ui,sans-serif">${labels}</g>`;
+}
+evoSvg.addEventListener('click', e => {
+  const id = e.target.getAttribute && e.target.getAttribute('data-evo');
+  if (id) selectGenre(id);
+});
+evoSvg.addEventListener('pointermove', e => {
+  const id = e.target.getAttribute && e.target.getAttribute('data-evo');
+  if (id) {
+    const g = byId[id];
+    showTip(`<div class="t-name">${esc(g.label)} <span style="color:#94a0ae;font-weight:400">· ${g.year}</span></div>
+      <div class="t-sub">${esc(g.place)}${g.parents.length ? ' · from ' + g.parents.map(p => esc(byId[p].label)).join(' + ') : ''}</div>
+      <div class="t-note">${esc(g.note)}</div>`, e.clientX, e.clientY);
+  } else hideTip();
+});
+evoSvg.addEventListener('pointerleave', hideTip);
+new ResizeObserver(renderEvo).observe(evoSvg);
+
+/* ================================================================
+   chrome: rail, search, selection, verdicts, export
+================================================================ */
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+const rail = document.getElementById('rail');
+function renderRail() {
+  let html = '';
+  for (const f of FAM_ORDER) {
+    html += `<div class="fam-head" style="color:${FAM_COLOR[f]}"><span class="swatch" style="background:${FAM_COLOR[f]}"></span>${esc(DATA.families[f])}</div>`;
+    for (const g of GENRES.filter(g => g.family === f)) {
+      html += `<button class="g-item ${selected === g.id ? 'on' : ''}" style="--fc:${FAM_COLOR[f]}" data-id="${g.id}">
+        <span class="dot" style="background:${FAM_COLOR[f]}"></span>${esc(g.label)}
+        ${S.votes[g.id] ? `<span class="voted">✓ ${roman(S.votes[g.id])}</span>` : ''}</button>`;
+    }
+  }
+  rail.innerHTML = html;
+}
+function roman(modelId) { return { graph: 'I', terrain: 'II', tree: 'III', evo: 'IV' }[modelId] || ''; }
+rail.addEventListener('click', e => {
+  const b = e.target.closest('[data-id]');
+  if (b) selectGenre(b.dataset.id);
+});
+
+function selectGenre(id) {
+  selected = (selected === id) ? null : id;
+  renderRail(); renderVerdict();
+  graphView.render(); terrainView.render(); renderTree(); renderEvo();
+  const el = rail.querySelector(`[data-id="${selected}"]`);
+  if (el) el.scrollIntoView({ block: 'nearest' });
+}
+
+/* search */
+const search = document.getElementById('search');
+const hits = document.getElementById('search-hits');
+search.addEventListener('input', () => {
+  const q = search.value.trim().toLowerCase();
+  if (!q) { hits.style.display = 'none'; return; }
+  const m = GENRES.filter(g => g.label.toLowerCase().includes(q) || g.id.includes(q)).slice(0, 9);
+  hits.innerHTML = m.map(g => `<button data-id="${g.id}"><span class="dot" style="width:7px;height:7px;border-radius:50%;background:${FAM_COLOR[g.family]}"></span>${esc(g.label)}</button>`).join('') || '<button disabled style="color:#5b6674">no match in the 53 test genres</button>';
+  hits.style.display = 'block';
+});
+search.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const b = hits.querySelector('[data-id]'); if (b) { selectGenre(b.dataset.id); hits.style.display = 'none'; search.blur(); } }
+  if (e.key === 'Escape') { hits.style.display = 'none'; }
+});
+hits.addEventListener('click', e => {
+  const b = e.target.closest('[data-id]');
+  if (b) { selectGenre(b.dataset.id); hits.style.display = 'none'; search.value = ''; }
+});
+document.addEventListener('click', e => { if (!e.target.closest('#search-wrap')) hits.style.display = 'none'; });
+
+/* per-panel tools: rating dots, note, maximize */
+for (const m of MODELS) {
+  const panel = document.getElementById('panel-' + m.id);
+  const tools = panel.querySelector('.p-tools');
+  tools.innerHTML = `
+    <span class="stars" data-model="${m.id}" title="overall rating">${[1,2,3,4,5].map(i => `<button data-r="${i}" aria-label="rate ${i} of 5"></button>`).join('')}</span>
+    <button class="p-btn" data-note="${m.id}" title="notes on this model">✎</button>
+    <button class="p-btn" data-max="${m.id}" title="maximize">⤢</button>`;
+  const note = document.createElement('div');
+  note.className = 'p-note'; note.id = 'note-' + m.id;
+  note.innerHTML = `<label>NOTES — ${m.label}</label><textarea placeholder="what rings true / false here?">${esc(S.notes[m.id] || '')}</textarea>`;
+  panel.querySelector('.p-body').appendChild(note);
+  note.querySelector('textarea').addEventListener('input', ev => { S.notes[m.id] = ev.target.value; save(); });
+}
+function renderStars() {
+  document.querySelectorAll('.stars').forEach(el => {
+    const r = S.ratings[el.dataset.model] || 0;
+    el.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i < r));
+  });
+}
+document.addEventListener('click', e => {
+  const star = e.target.closest('.stars button');
+  if (star) {
+    const model = star.closest('.stars').dataset.model;
+    const val = +star.dataset.r;
+    S.ratings[model] = S.ratings[model] === val ? 0 : val;
+    save(); renderStars(); return;
+  }
+  const nb = e.target.closest('[data-note]');
+  if (nb) {
+    const el = document.getElementById('note-' + nb.dataset.note);
+    el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    return;
+  }
+  const mb = e.target.closest('[data-max]');
+  if (mb) {
+    const panel = document.getElementById('panel-' + mb.dataset.max);
+    const grid = document.getElementById('grid');
+    const was = panel.classList.contains('max');
+    grid.classList.toggle('zoomed', !was);
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('max'));
+    if (!was) panel.classList.add('max');
+    mb.textContent = was ? '⤢' : '⤡';
+    requestAnimationFrame(() => { graphView.render(); terrainView.render(); renderTree(); renderEvo(); });
+  }
+});
+
+/* verdict bar */
+const vq = document.getElementById('v-q');
+const vbtns = document.getElementById('v-btns');
+const vprog = document.getElementById('v-progress');
+function renderVerdict() {
+  if (!selected) {
+    vq.innerHTML = 'Select a genre, then vote: which model reads it most true?';
+    vbtns.innerHTML = '';
+  } else {
+    const g = byId[selected];
+    vq.innerHTML = `Which model reads <b>${esc(g.label)}</b> most true?`;
+    vbtns.innerHTML = MODELS.map(m =>
+      `<button class="v-btn ${S.votes[selected] === m.id ? 'on' : ''}" data-vote="${m.id}">${m.label}</button>`).join('');
+  }
+  const n = Object.keys(S.votes).length;
+  vprog.textContent = `VOTED ${n}/${GENRES.length}`;
+}
+vbtns.addEventListener('click', e => {
+  const b = e.target.closest('[data-vote]');
+  if (!b || !selected) return;
+  S.votes[selected] = S.votes[selected] === b.dataset.vote ? undefined : b.dataset.vote;
+  if (!S.votes[selected]) delete S.votes[selected];
+  save(); renderVerdict(); renderRail();
+});
+
+/* export */
+const modalBack = document.getElementById('modal-back');
+document.getElementById('export-btn').addEventListener('click', () => {
+  const lines = ['# Genre-map model test — verdict', ''];
+  const tally = {};
+  for (const [gid, m] of Object.entries(S.votes)) tally[m] = (tally[m] || 0) + 1;
+  lines.push('## Model tally (per-genre votes)');
+  for (const m of MODELS) lines.push(`- ${m.label}: ${tally[m.id] || 0} genre${(tally[m.id] || 0) === 1 ? '' : 's'}`);
+  lines.push('', '## Overall model ratings (1–5)');
+  for (const m of MODELS) lines.push(`- ${m.label}: ${S.ratings[m.id] ? S.ratings[m.id] + '/5' : '—'}`);
+  lines.push('', '## Per-genre votes');
+  for (const f of FAM_ORDER) for (const g of GENRES.filter(g => g.family === f))
+    if (S.votes[g.id]) lines.push(`- ${g.label} → ${MODELS.find(m => m.id === S.votes[g.id]).label}`);
+  const notes = MODELS.filter(m => (S.notes[m.id] || '').trim());
+  if (notes.length) {
+    lines.push('', '## Notes');
+    for (const m of notes) lines.push(`### ${m.label}`, S.notes[m.id].trim(), '');
+  }
+  document.getElementById('modal-text').value = lines.join('\n');
+  modalBack.style.display = 'flex';
+});
+document.getElementById('close-btn').addEventListener('click', () => modalBack.style.display = 'none');
+modalBack.addEventListener('click', e => { if (e.target === modalBack) modalBack.style.display = 'none'; });
+document.getElementById('copy-btn').addEventListener('click', async () => {
+  const ta = document.getElementById('modal-text');
+  try { await navigator.clipboard.writeText(ta.value); document.getElementById('copy-btn').textContent = 'COPIED ✓'; }
+  catch { ta.select(); document.execCommand('copy'); document.getElementById('copy-btn').textContent = 'COPIED ✓'; }
+  setTimeout(() => document.getElementById('copy-btn').textContent = 'COPY TO CLIPBOARD', 1500);
+});
+
+/* ---------- boot ---------- */
+renderRail(); renderVerdict(); renderStars();
+{
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const n of gNodes) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+  requestAnimationFrame(() => {
+    graphView.fit(x0, y0, x1, y1);
+    terrainView.fit(0, 0, T_W, T_H, 16);
+    graphView.render(); terrainView.render(); renderTree(); renderEvo();
+  });
+}
+</script>
